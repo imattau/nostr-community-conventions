@@ -107,6 +107,8 @@ Future, more specific identifiers (for example a sub-capability for a particular
 
 ## 5. Example
 
+A runnable example composing [`ncc-05-js`](../ncc-05/ncc-05-js/) and [`ncc-07-js`](../ncc-07/ncc-07-js/) to publish and resolve the `fips` family and `fips:mesh` capability defined below is at [`example/`](example/).
+
 ```json
 {
   "kind": 30058,

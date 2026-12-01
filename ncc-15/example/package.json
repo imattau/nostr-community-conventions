@@ -1,0 +1,20 @@
+{
+  "name": "ncc-15-example",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Non-published example composing ncc-05-js and ncc-07-js to apply NCC-15 (FIPS mesh locator family and capability). Not a reference implementation package in its own right -- see ncc-15/README.md.",
+  "type": "module",
+  "scripts": {
+    "publish-example": "tsx publish.ts",
+    "resolve-example": "tsx resolve.ts"
+  },
+  "dependencies": {
+    "ncc-05-js": "^1.2.1",
+    "ncc-07-js": "^0.1.0",
+    "nostr-tools": "^2.7.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
