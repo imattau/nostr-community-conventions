@@ -1,6 +1,6 @@
 # NCC-15: FIPS Mesh Locator Family and Capability
 
-**Status:** Published
+**Status:** Draft
 **Category:** Discovery / Resolution / Capabilities
 **Author(s):** lostcause
 **Supersedes:** None
@@ -158,6 +158,6 @@ All three points should be revisited once upstream FIPS stabilizes and resolves 
 
 ## 8. Status
 
-NCC-15 is published but narrowly scoped, and the `fips` family and `fips:mesh` capability it defines are the only parts of this document under NCC-15's own authority. It tracks a pre-stable upstream project (FIPS) and is expected to be revised, or to gain a sub-capability scheme, once FIPS's own protocol and event formats stabilize — the open ambiguities in §6 remain open regardless of this document's own publication status.
+NCC-15 is experimental and narrowly scoped. It tracks a pre-stable upstream project (FIPS) and is expected to be revised, or to gain a sub-capability scheme, once FIPS's own protocol and event formats stabilize.
 
 If FIPS mesh is not relevant to a deployment, NCC-02, NCC-05, and NCC-07 behave exactly as already specified; NCC-15 adds a family and a capability identifier, nothing more.
