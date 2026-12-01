@@ -31,14 +31,11 @@ Everything about how the FIPS mesh itself works — its handshake, its overlay-j
 
 NCC-05 already anticipates this kind of extension: it explicitly allows "alternative locator types such as tunnels, overlays, or onion services" alongside its primary `ip:port` use case, and its endpoint object already carries a `family` field (`onion`, `ipv6`, `ipv4`).
 
-A FIPS mesh address is a plausible fourth family, with one property the existing three do not have: it is *derived from* the publishing pubkey, rather than merely associated with it. Per the FIPS project's own design documentation, a node's address is:
+A FIPS mesh address is a plausible fourth family, with one property the existing three do not have: it is intended to be *derived from* the publishing pubkey (via a `fd00::/8` ULA address built from a SHA-256 digest of the public key), rather than merely associated with it, per the FIPS project's own design documentation.
 
-```
-node_addr = SHA-256(pubkey)[0:16]
-address   = "fd" || node_addr   (an fd00::/8 IPv6 address)
-```
+That documentation is not yet precise enough to restate as a formula here: it gives the derivation only as a short diagram, which is internally inconsistent about the final byte count (describing both a 16-byte truncated hash and, elsewhere, a 15-byte identity-cache key against the same derivation), and does not state which public key encoding is hashed. NCC-15 therefore does not define the derivation itself — see §6 — and treats it as an external dependency on whatever the upstream FIPS project ultimately specifies.
 
-Because this derivation is deterministic and one-way, a client that already trusts a service's pubkey (via NCC-02) can compute the expected FIPS address itself and use it as an independent cross-check against any `fips`-family endpoint a locator record presents. This is additive to — not a replacement for — the `k` transport-key fingerprint model NCC-02 and NCC-05 already define.
+The intended property, once that upstream ambiguity is resolved, is that the derivation is deterministic and one-way, so a client that already trusts a service's pubkey (via NCC-02) could compute the expected FIPS address itself and use it as an independent cross-check against any `fips`-family endpoint a locator record presents — additive to, not a replacement for, the `k` transport-key fingerprint model NCC-02 and NCC-05 already define. §3.2 defines this check structurally, deferring the actual derivation function to the upstream specification in effect at resolution time.
 
 ---
 
@@ -78,11 +75,11 @@ An NCC-05 endpoint object MAY use:
 
 A client that receives a `fips`-family endpoint and already holds the trusted publishing pubkey for the service (e.g. via NCC-02) SHOULD:
 
-1. Compute `expected = "fd" || SHA-256(pubkey)[0:16]`.
+1. Compute the expected FIPS address from that pubkey, using the address-derivation function currently specified by the upstream FIPS project (see §6; NCC-15 does not restate this function, since the upstream specification is not yet precise enough to quote verbatim).
 2. Compare it against the address in `url`.
 3. Treat a mismatch the same way NCC-02 §"k requirements" treats a transport-key mismatch: fail closed unless explicitly overridden.
 
-This check is possible only because the address is derived, not merely asserted — it is the main reason this family is useful beyond a generic IPv6 entry.
+This check is possible only because the address is intended to be derived, not merely asserted — it is the main reason this family is useful beyond a generic IPv6 entry. Until the upstream derivation function is unambiguously specified (§6), implementers MUST treat step 1 as unresolved and MUST NOT guess at a formula; a client unable to perform step 1 reliably SHOULD treat a `fips`-family endpoint as unverified rather than fail closed on a self-computed mismatch that may simply reflect a wrong guess at the formula.
 
 ### 3.3 What This Family Does Not Provide
 
@@ -115,7 +112,7 @@ Future, more specific identifiers (for example a sub-capability for a particular
   "kind": 30058,
   "pubkey": "<service-pubkey-hex>",
   "tags": [["d", "addr"]],
-  "content": "<encrypted: { v:1, ttl:600, updated_at:<unix>, endpoints: [ { \"family\": \"fips\", \"url\": \"tcp://[fd1a2b3c4d5e6f708192a3b4c5d6e7f8]:8443\", \"priority\": 50 } ] }>"
+  "content": "<encrypted: { v:1, ttl:600, updated_at:<unix>, endpoints: [ { \"family\": \"fips\", \"url\": \"tcp://[fd1a:2b3c:4d5e:6f70:8192:a3b4:c5d6:e7f8]:8443\", \"priority\": 50 } ] }>"
 }
 ```
 
@@ -133,26 +130,27 @@ Future, more specific identifiers (for example a sub-capability for a particular
 }
 ```
 
-A client holding the trusted pubkey for this service sees the `fips:mesh` capability, resolves the NCC-05 locator record, decrypts it, finds the `fips`-family endpoint, verifies the address against `SHA-256(pubkey)[0:16]` per §3.2, and — provided it already has FIPS overlay connectivity — attempts the connection.
+A client holding the trusted pubkey for this service sees the `fips:mesh` capability, resolves the NCC-05 locator record, decrypts it, finds the `fips`-family endpoint, verifies the address against the pubkey per §3.2 (using the upstream FIPS derivation function, once unambiguous), and — provided it already has FIPS overlay connectivity — attempts the connection.
 
 ---
 
 ## 6. Explicitly Out of Scope
 
-The upstream FIPS project is pre-stable (v0.2.0 at the time of writing; its own README states the protocol and APIs are not yet stable) and has two specific open ambiguities this convention deliberately does not resolve or depend on:
+The upstream FIPS project is pre-stable (v0.2.0 at the time of writing; its own README states the protocol and APIs are not yet stable) and has three specific open ambiguities this convention deliberately does not resolve or depend on:
 
+- **Address derivation precision.** The upstream design documentation describes the pubkey-to-address derivation only as a diagram, and that diagram is internally inconsistent about the final byte count, and does not state which public key encoding is hashed. NCC-15's §3.2 verification step is defined structurally (compute the address, compare it) but deliberately does not restate a derivation formula; implementers MUST source the current, authoritative derivation from the upstream FIPS project rather than from this document.
 - **Noise static key binding.** FIPS's Noise IK/XK handshakes authenticate mesh links and end-to-end sessions, but the upstream documentation does not specify how (or whether) the Noise static key is bound to the Nostr pubkey the address was derived from. NCC-15's §3.2 check only ever verifies the *address*, derived one-way from the pubkey; it makes no claim about the Noise handshake's key material, and clients MUST NOT treat a passing §3.2 check as authentication of the FIPS session itself.
 - **Relay fallback.** FIPS's own documentation is internally inconsistent about whether Nostr relays ever carry FIPS mesh datagrams as a fallback transport. NCC-15 takes no position on this and does not define relay-based FIPS fallback.
 
-Both points should be revisited once upstream FIPS stabilizes and resolves them; this convention is scoped narrowly enough that doing so should not require changes to §§3–5.
+All three points should be revisited once upstream FIPS stabilizes and resolves them; this convention is scoped narrowly enough that doing so should not require changes to §§3–5.
 
 ---
 
 ## 7. Security and Privacy Considerations
 
-- A `fips`-family endpoint, like any NCC-05 endpoint, is only as private as the encryption NCC-05 mandates for locator record content (NCC-05 §5.1). The address derivation in §3.1 is one-way but public knowledge (anyone can compute it from a known pubkey); NCC-15 adds no new confidentiality property beyond what NCC-05 already provides for the record carrying it.
+- A `fips`-family endpoint, like any NCC-05 endpoint, is only as private as the encryption NCC-05 mandates for locator record content (NCC-05 §5.1). Once the upstream derivation function is unambiguous, it is expected to be one-way but public knowledge (anyone could compute it from a known pubkey); NCC-15 adds no new confidentiality property beyond what NCC-05 already provides for the record carrying it.
 - Advertising `fips:mesh` via NCC-07 discloses that a service participates in the FIPS mesh, consistent with NCC-07 §15's general privacy guidance on capability disclosure.
-- Because the address is derived rather than asserted, a `fips`-family endpoint is harder to spoof under an unrelated pubkey than a plain `ipv4`/`ipv6` entry — but §3.2's check is address-level only and is not a substitute for FIPS's own session authentication (see §6).
+- Once §3.2 can be performed reliably, a `fips`-family endpoint is expected to be harder to spoof under an unrelated pubkey than a plain `ipv4`/`ipv6` entry — but that check is address-level only and is not a substitute for FIPS's own session authentication (see §6).
 
 ---
 
