@@ -1,0 +1,16 @@
+{
+  "title": "FIPS Mesh Locator Family and Capability",
+  "summary": "Defines a 'fips' NCC-05 locator family for pubkey-derived FIPS mesh addresses, and a 'fips:' NCC-07 capability namespace for declaring FIPS mesh reachability.",
+  "status": "draft",
+  "topics": [
+    "nostr",
+    "service-locator",
+    "mesh-networking",
+    "capabilities"
+  ],
+  "lang": "en",
+  "license": "CC0-1.0",
+  "authors": [
+    "npub1khf5amw8mrupe649a5mhkk3d2d8wjj06urz6kwawpftk4f68tjlstdmd3q"
+  ]
+}

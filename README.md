@@ -20,6 +20,7 @@ Each convention lives in its own subfolder with its own README, code, and histor
 - [`ncc-11/`](ncc-11/) — Portable Trust Policy
 - [`ncc-13/`](ncc-13/) — Software Package Release Profile
 - [`ncc-14/`](ncc-14/) — Application Composition and Service Binding
+- [`ncc-15/`](ncc-15/) — FIPS Mesh Locator Family and Capability
 
 `ncc-manager/` and `ncc-viewer/` are supporting tooling for authoring and browsing NCCs; `ncc_publish.py` is the interactive CLI publisher referenced throughout NCC-00. The GitHub Actions workflow publishes conventions with `nscript ncc`, using the `ncc.json` metadata beside each README.
 
